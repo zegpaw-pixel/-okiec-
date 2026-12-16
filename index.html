@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10151d">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Łokieć — Dziennik rehabilitacji</title>
+<style>
+:root{color-scheme:dark;--bg:#0d1219;--panel:#151e29;--panel2:#1b2735;--line:#293747;--txt:#edf3f8;--muted:#9aabba;--accent:#65d6b2;--blue:#77a9ff;--warn:#ffca72;--red:#ff7f87}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#101923,#0b1016 40%);color:var(--txt);font:15px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+header{padding:22px 18px 14px;max-width:900px;margin:auto}h1{font-size:27px;margin:0 0 5px;letter-spacing:-.7px}header p{margin:0;color:var(--muted)}
+main{max-width:900px;margin:auto;padding:0 14px 40px}.tabs{display:flex;gap:7px;overflow:auto;padding:8px 0 15px;position:sticky;top:0;background:#0d1219ed;z-index:3}
+button,.tab{border:1px solid var(--line);background:var(--panel2);color:var(--txt);padding:11px 14px;border-radius:12px;font-weight:650;cursor:pointer}
+.tab.active,button.primary{background:var(--accent);border-color:var(--accent);color:#082019}.tab{white-space:nowrap}
+.card{background:linear-gradient(145deg,var(--panel),#121a24);border:1px solid var(--line);border-radius:18px;padding:17px;margin:0 0 13px;box-shadow:0 8px 24px #0002}
+h2{font-size:18px;margin:0 0 13px}h3{font-size:15px;margin:0 0 8px}p{line-height:1.45}.muted{color:var(--muted)}.small{font-size:12px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.field{display:flex;flex-direction:column;gap:6px;margin:0 0 11px}.field label{font-size:12px;color:var(--muted);font-weight:650}
+input,select,textarea{width:100%;background:#0d141d;border:1px solid var(--line);border-radius:10px;padding:12px;color:var(--txt);font:inherit;min-width:0}
+input:focus,select:focus,textarea:focus{outline:2px solid #65d6b255;border-color:var(--accent)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.actions button{flex:1}
+.stat{font-size:26px;font-weight:800;letter-spacing:-1px}.statlabel{font-size:12px;color:var(--muted)}
+.pill{display:inline-block;padding:4px 8px;border-radius:30px;background:#233446;color:#c5d9ec;font-size:11px;font-weight:700}
+.notice{border-left:3px solid var(--warn);padding:10px 12px;background:#2b261b;border-radius:8px;color:#ffe1a9;font-size:13px;line-height:1.45}
+.good{border-color:var(--accent);background:#142820;color:#c4f6e5}.bad{border-color:var(--red);background:#2b1c22;color:#ffd2d5}
+.exercise-row{padding:12px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;align-items:center}
+.exercise-row:first-of-type{border-top:0}.exercise-row strong{display:block}.exercise-row small{color:var(--muted)}
+.hidden{display:none!important}.bar{height:8px;background:#253241;border-radius:20px;overflow:hidden;margin:8px 0}.bar span{display:block;height:100%;background:var(--accent)}
+canvas{width:100%;height:180px;background:#0e151e;border-radius:12px}
+footer{color:var(--muted);font-size:11px;text-align:center;padding:20px}
+@media(min-width:650px){.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}.split{display:grid;grid-template-columns:1fr 1fr;gap:13px}}
+</style>
+</head>
+<body>
+<header><h1>Łokieć <span style="color:var(--accent)">/</span> Dziennik</h1><p>Trening, ból i tolerancja obciążenia — w jednym miejscu.</p></header>
+<main>
+<nav class="tabs">
+<button class="tab active" data-tab="home">Pulpit</button><button class="tab" data-tab="workout">Trening</button><button class="tab" data-tab="rehab">Rehabilitacja</button><button class="tab" data-tab="pain">Ból</button><button class="tab" data-tab="body">Forma</button><button class="tab" data-tab="history">Historia</button><button class="tab" data-tab="settings">Ustawienia</button>
+</nav>
+<section id="home">
+<div class="grid three">
+<div class="card"><div class="stat" id="statSessions">0</div><div class="statlabel">zapisanych treningów</div></div>
+<div class="card"><div class="stat" id="statPain">—</div><div class="statlabel">ostatni ból (0–10)</div></div>
+<div class="card"><div class="stat" id="statExercises">0</div><div class="statlabel">ćwiczeń w planie</div></div>
+</div>
+<div class="card"><h2>Ostatnia ocena i sugestia</h2><div id="recommendation" class="muted">Dodaj wpis o bólu po treningu, aby otrzymać sugestię dotyczącą obciążenia.</div></div>
+<div class="card"><h2>Progres obciążenia</h2><p class="small">Wybierz ćwiczenie, aby zobaczyć zmianę używanego ciężaru.</p><div class="field"><select id="chartExercise"></select></div><canvas id="chart" width="800" height="240"></canvas><div id="chartCaption" class="small"></div></div>
+<div class="card"><h2>Kontrola formy</h2><div id="bodyReminder" class="muted">Dodaj pomiar masy ciała i zdjęcia co 14 dni.</div></div>
+<div class="card"><h2>Jak korzystać</h2><p class="muted">1. Dodaj ćwiczenia i zapisuj serie, powtórzenia oraz ciężar. 2. Zapisuj ból przed treningiem, po nim i następnego dnia. 3. Sprawdzaj sugestię redukcji lub utrzymania obciążenia.</p><div class="notice">Aplikacja pomaga prowadzić dziennik, ale nie diagnozuje i nie zastępuje fizjoterapeuty. Wzrost bólu lub pogorszenie funkcji to sygnał, by nie forsować ćwiczenia.</div></div>
+</section>
+<section id="workout" class="hidden">
+<div class="card"><h2>Dodaj ćwiczenie do planu</h2><div class="grid"><div class="field"><label>Nazwa ćwiczenia</label><input id="exName" placeholder="np. pronacja z młotkiem"></div><div class="field"><label>Obszar / uwagi</label><input id="exNote" placeholder="np. przedramię, izometria"></div></div><button class="primary" id="addExercise">Dodaj ćwiczenie</button></div>
+<div class="card"><h2>Zapisz trening</h2><div class="grid"><div class="field"><label>Data</label><input type="date" id="workDate"></div><div class="field"><label>Ćwiczenie</label><select id="workExercise"></select></div><div class="field"><label>Ciężar (kg)</label><input type="number" id="weight" min="0" step="0.25" placeholder="np. 5"></div><div class="field"><label>Serie</label><input type="number" id="sets" min="1" value="3"></div><div class="field"><label>Powtórzenia w serii</label><input type="number" id="reps" min="1" value="12"></div><div class="field"><label>RPE / trudność (1–10)</label><input type="number" id="rpe" min="1" max="10" value="6"></div></div><div class="field"><label>Notatka</label><input id="workNote" placeholder="np. bez bólu podczas, lekka sztywność rano"></div><button class="primary" id="saveWorkout">Zapisz serię ćwiczenia</button><p class="small">Każdy zapis to jedna pozycja treningowa. Możesz dodać kilka ćwiczeń z tej samej sesji.</p></div>
+<div class="card"><h2>Ostatnie wpisy treningowe</h2><div id="recentWorkouts" class="muted">Brak zapisów.</div></div>
+</section>
+<section id="rehab" class="hidden">
+<div class="card"><h2>Zapisz dzień rehabilitacji</h2>
+<p class="muted">Zapisuj każdą sesję ćwiczeń łokcia golfisty, nawet jeśli była krótka lub obejmowała tylko izometrię.</p>
+<div class="grid">
+<div class="field"><label>Data rehabilitacji</label><input type="date" id="rehabDate"></div>
+<div class="field"><label>Czas trwania (minuty)</label><input type="number" id="rehabDuration" min="0" max="300" placeholder="np. 20"></div>
+<div class="field"><label>Ból przed (0–10)</label><input type="number" id="rehabPainBefore" min="0" max="10" value="0"></div>
+<div class="field"><label>Ból po (0–10)</label><input type="number" id="rehabPainAfter" min="0" max="10" value="0"></div>
+</div>
+<div class="field"><label>Wykonane ćwiczenia</label><textarea id="rehabExercises" rows="3" placeholder="np. izometryczna pronacja 3 × 30 s; ekscentryczne zginanie nadgarstka 3 × 12; ściskanie piłeczki 3 × 30 s"></textarea></div>
+<div class="field"><label>Obciążenie / szczegóły</label><input id="rehabLoad" placeholder="np. młotek 2 kg, guma lekka"></div>
+<div class="field"><label>Reakcja i uwagi</label><textarea id="rehabNote" rows="2" placeholder="np. bez bólu podczas, rano lekka sztywność"></textarea></div>
+<button class="primary" id="saveRehab">Zapisz dzień rehabilitacji</button>
+</div>
+<div class="card"><h2>Historia rehabilitacji</h2><div id="rehabHistory">Brak zapisanych dni rehabilitacji.</div></div>
+<div class="card"><h2>Regularność</h2><div id="rehabStats" class="muted">Po zapisaniu pierwszej sesji zobaczysz podsumowanie.</div></div>
+</section>
+<section id="pain" class="hidden">
+<div class="card"><h2>Ocena bólu</h2><p class="muted">Zapisuj regularnie, najlepiej o podobnej porze. Jeśli ból następnego dnia jest wyraźnie większy niż zwykle, potraktuj to jako informację o zbyt dużej dawce obciążenia.</p>
+<div class="grid"><div class="field"><label>Data</label><input type="date" id="painDate"></div><div class="field"><label>Etap pomiaru</label><select id="painStage"><option value="before">Przed treningiem</option><option value="after">Po treningu</option><option value="next">Następnego dnia</option><option value="rest">Dzień bez treningu</option></select></div></div>
+<div class="grid"><div class="field"><label>Ból 0–10</label><input type="number" id="painScore" min="0" max="10" value="2"></div><div class="field"><label>Ćwiczenie, którego dotyczy (opcjonalnie)</label><select id="painExercise"><option value="">Cały łokieć / nie dotyczy</option></select></div></div>
+<div class="field"><label>Objawy / reakcja</label><textarea id="painNote" rows="3" placeholder="np. ból przy chwytaniu, sztywność rano, promieniowanie..."></textarea></div><button class="primary" id="savePain">Zapisz ocenę bólu</button></div>
+<div class="card"><h2>Reguła dostosowania obciążenia</h2><div id="painAdvice" class="muted">Po zapisaniu oceny bólu zobaczysz tu interpretację.</div></div>
+</section>
+<section id="body" class="hidden">
+<div class="card"><h2>Masa ciała</h2>
+<div class="grid"><div class="field"><label>Data pomiaru</label><input type="date" id="bodyDate"></div><div class="field"><label>Waga (kg)</label><input type="number" id="bodyWeight" min="20" max="300" step="0.1" placeholder="np. 94.2"></div></div>
+<div class="field"><label>Notatka (opcjonalnie)</label><input id="bodyNote" placeholder="np. rano, na czczo"></div>
+<button class="primary" id="saveBodyWeight">Zapisz masę ciała</button>
+<div id="bodyWeightHistory"></div></div>
+<div class="card"><h2>Zdjęcia sylwetki co 2 tygodnie</h2>
+<p class="muted">Dodaj zdjęcie w podobnym oświetleniu, odległości i ustawieniu. Zdjęcia pozostają lokalnie na tym telefonie.</p>
+<div class="field"><label>Data zdjęcia</label><input type="date" id="photoDate"></div>
+<div class="field"><label>Wybierz zdjęcie</label><input type="file" id="progressPhoto" accept="image/*" capture="environment"></div>
+<div class="field"><label>Opis (opcjonalnie)</label><input id="photoNote" placeholder="np. przód, bok, po treningu"></div>
+<button class="primary" id="savePhoto">Zapisz zdjęcie formy</button>
+<div id="photoReminder" class="small" style="margin-top:10px"></div>
+<div id="photoGallery"></div>
+</div>
+<div class="card"><div class="notice">Prywatność: zdjęcia i pomiary są przechowywane lokalnie w pamięci aplikacji. Nie są wysyłane do internetu. Eksport danych JSON nie obejmuje samych zdjęć — zachowaj kopię zdjęć osobno.</div></div>
+</section>
+<section id="history" class="hidden">
+<div class="card"><h2>Historia bólu</h2><div id="painHistory">Brak pomiarów.</div></div><div class="card"><h2>Historia treningów</h2><div id="workHistory">Brak treningów.</div></div><div class="actions"><button id="exportData">Eksportuj kopię danych (JSON)</button><button id="clearData">Usuń wszystkie dane</button></div><p class="small">Dane są przechowywane lokalnie w tej przeglądarce na tym urządzeniu. Eksportuj kopię, jeśli nie chcesz ich utracić.</p></section>
+<section id="settings" class="hidden">
+<div class="card"><h2>Ustawienia autoregulacji</h2><div class="field"><label>Proponowana redukcja przy pogorszeniu (%)</label><input type="number" id="reduction" min="5" max="50" step="5" value="15"></div><div class="field"><label>Próg pogorszenia względem typowego bólu (punkty)</label><input type="number" id="threshold" min="1" max="5" value="2"></div><button class="primary" id="saveSettings">Zapisz ustawienia</button><p class="small">Domyślnie: redukcja 15%, gdy ból wzrośnie o co najmniej 2 punkty. To ustawienie jest orientacyjne, nie stanowi zwalidowanego protokołu rehabilitacji.</p></div>
+<div class="card"><h2>O aplikacji</h2><p class="muted">Wersja 1.0 • Dziennik rehabilitacji łokcia golfisty. Aplikacja nie wysyła danych na serwer.</p></div>
+</section>
+</main><footer>Łokieć / Dziennik • Dane pozostają na Twoim urządzeniu</footer>
+<script>
+const $=id=>document.getElementById(id);
+const today=()=>new Date().toISOString().slice(0,10);
+let db=JSON.parse(localStorage.getItem('elbowDiary')||'null')||{exercises:[{id:'e1',name:'Zginanie nadgarstka',note:''},{id:'e2',name:'Pronacja z młotkiem',note:''},{id:'e3',name:'Uginanie bicepsa podchwytem',note:''},{id:'e4',name:'Izometria chwytu',note:''}],workouts:[],pains:[],bodyweights:[],settings:{reduction:15,threshold:2}};
+db.bodyweights=db.bodyweights||[];db.rehab=db.rehab||[];
+function save(){localStorage.setItem('elbowDiary',JSON.stringify(db));render()}
+const photoDBPromise=new Promise((resolve,reject)=>{
+ const req=indexedDB.open('ElbowDiaryPhotos',1);
+ req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains('photos'))d.createObjectStore('photos',{keyPath:'id',autoIncrement:true})};
+ req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+});
+async function photoStore(mode, value){
+ const d=await photoDBPromise;
+ return new Promise((resolve,reject)=>{
+  const tx=d.transaction('photos',mode),store=tx.objectStore('photos');
+  let req;
+  if(mode==='readonly')req=store.getAll();
+  else if(value?.deleteId)req=store.delete(value.deleteId);
+  else req=store.add(value);
+  tx.oncomplete=()=>resolve(req?.result);tx.onerror=()=>reject(tx.error);
+ });
+}
+async function renderPhotos(){
+ try{
+  const photos=await photoStore('readonly');photos.sort((a,b)=>b.date.localeCompare(a.date));
+  $('photoGallery').innerHTML=photos.map(ph=>`<div class="exercise-row" style="align-items:flex-start"><div style="min-width:0"><strong>${esc(ph.date)}</strong><small>${esc(ph.note||'Zdjęcie sylwetki')}</small><br><img src="${ph.data}" alt="Zdjęcie formy ${esc(ph.date)}" style="width:100%;max-width:230px;border-radius:12px;margin-top:8px"></div><button data-delete-photo="${ph.id}" style="align-self:flex-start">Usuń</button></div>`).join('')||'<p class="muted">Nie dodano jeszcze zdjęć.</p>';
+  document.querySelectorAll('[data-delete-photo]').forEach(b=>b.onclick=async()=>{if(confirm('Usunąć to zdjęcie?')){await photoStore('readwrite',{deleteId:Number(b.dataset.deletePhoto)});renderPhotos();updateBodyReminder()}});
+  const latest=photos[0];$('photoReminder').textContent=latest?`Ostatnie zdjęcie: ${latest.date}. Kolejne przypomnienie: ${new Date(new Date(latest.date+'T12:00:00').getTime()+14*86400000).toLocaleDateString('pl-PL')}.`:'Nie masz jeszcze zdjęcia bazowego.';
+ }catch(e){$('photoGallery').textContent='Nie udało się odczytać zdjęć w tej przeglądarce.'}
+}
+async function updateBodyReminder(){
+ const photos=await photoStore('readonly').catch(()=>[]);
+ const latest=photos.sort((a,b)=>b.date.localeCompare(a.date))[0];
+ if(!latest){$('bodyReminder').textContent='Nie dodano jeszcze zdjęcia formy. Dodaj zdjęcie bazowe, a potem aktualizuj je co 14 dni.';return}
+ const due=new Date(latest.date+'T12:00:00');due.setDate(due.getDate()+14);
+ const diff=Math.ceil((due-new Date())/86400000);
+ $('bodyReminder').innerHTML=diff<=0?'<span class="notice">Minęły 2 tygodnie od ostatniego zdjęcia. Czas dodać aktualizację formy.</span>':`Ostatnie zdjęcie: ${latest.date}. Kolejna aktualizacja za ${diff} dni.`;
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function fillSelect(id,blank=false){let el=$(id),old=el.value;el.innerHTML=(blank?'<option value="">Cały łokieć / nie dotyczy</option>':'')+db.exercises.map(e=>`<option value="${e.id}">${esc(e.name)}</option>`).join('');if([...el.options].some(o=>o.value===old))el.value=old}
+function fmt(n){return Number(n).toLocaleString('pl-PL',{maximumFractionDigits:2})}
+function painBaseline(){let vals=db.pains.filter(p=>p.stage==='before'||p.stage==='rest').slice(-5).map(p=>p.score);return vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:null}
+function advice(){
+ if(!db.pains.length)return 'Zapisz ocenę bólu, aby aplikacja mogła porównać ją z wcześniejszymi pomiarami.';
+ let p=db.pains[db.pains.length-1],base=painBaseline(),delta=base===null?null:p.score-base,red=db.settings.reduction;
+ if(p.stage==='next'&&p.score>=5)return `<div class="notice bad"><b>Wyraźne nasilenie bólu (${p.score}/10).</b> Nie zwiększaj obciążenia. Rozważ przerwę od prowokującego ćwiczenia i konsultację z fizjoterapeutą lub lekarzem, szczególnie jeśli pogorszenie utrzymuje się.</div>`;
+ if(delta!==null&&delta>=db.settings.threshold){
+   let target=Math.max(0,100-red);
+   return `<div class="notice bad"><b>Wykryto wzrost bólu o ${fmt(delta)} pkt względem średniej bazowej (${fmt(base)}).</b><br>Propozycja: zmniejsz obciążenie w ćwiczeniach wywołujących objawy o ${red}% (pozostaw ${target}% dotychczasowego ciężaru). Przykład: 10 kg → ${fmt(10*target/100)} kg. Nie nadrabiaj objętości dodatkowymi seriami. Ponownie oceń reakcję następnego dnia.</div>`;
+ }
+ if(p.score<=2)return `<div class="notice good"><b>Brak dużego nasilenia w ostatnim pomiarze (${p.score}/10).</b> Utrzymaj aktualne obciążenie. Zwiększaj je dopiero po kilku dobrze tolerowanych sesjach i bez pogorszenia następnego dnia.</div>`;
+ return `<div class="notice"><b>Wynik ${p.score}/10.</b> Brak wyraźnego sygnału do automatycznej redukcji według ustawionego progu. Na razie utrzymaj obciążenie, obserwuj reakcję po treningu i następnego dnia.</div>`;
+}
+function render(){
+ $('statSessions').textContent=new Set(db.workouts.map(w=>w.date)).size;
+ $('statPain').textContent=db.pains.length?db.pains[db.pains.length-1].score+'/10':'—';
+ $('statExercises').textContent=db.exercises.length;
+ fillSelect('workExercise');fillSelect('chartExercise');fillSelect('painExercise',true);
+ $('recommendation').innerHTML=advice();$('painAdvice').innerHTML=advice();
+ $('reduction').value=db.settings.reduction;$('threshold').value=db.settings.threshold;
+ $('recentWorkouts').innerHTML=db.workouts.slice(-5).reverse().map(w=>`<div class="exercise-row"><div><strong>${esc(nameOf(w.exercise))}</strong><small>${w.date} • ${w.sets} × ${w.reps} • RPE ${w.rpe||'—'}</small></div><b>${fmt(w.weight)} kg</b></div>`).join('')||'Brak zapisów.';
+ $('workHistory').innerHTML=db.workouts.slice().reverse().map(w=>`<div class="exercise-row"><div><strong>${esc(nameOf(w.exercise))}</strong><small>${w.date} • ${w.sets} × ${w.reps} ${w.note?'• '+esc(w.note):''}</small></div><b>${fmt(w.weight)} kg</b></div>`).join('')||'Brak treningów.';
+ $('painHistory').innerHTML=db.pains.slice().reverse().map(p=>`<div class="exercise-row"><div><strong>${({before:'Przed treningiem',after:'Po treningu',next:'Następnego dnia',rest:'Dzień bez treningu'})[p.stage]}</strong><small>${p.date} • ${esc(nameOf(p.exercise)||'Cały łokieć')} ${p.note?'• '+esc(p.note):''}</small></div><b>${p.score}/10</b></div>`).join('')||'Brak pomiarów.';
+ drawChart();
+}
+function nameOf(id){return db.exercises.find(e=>e.id===id)?.name||''}
+function drawChart(){
+ let c=$('chart'),ctx=c.getContext('2d'),id=$('chartExercise').value;ctx.clearRect(0,0,c.width,c.height);ctx.strokeStyle='#293747';ctx.fillStyle='#9aabba';ctx.font='16px system-ui';
+ let vals=db.workouts.filter(w=>w.exercise===id).slice(-12);
+ if(!vals.length){ctx.fillText('Brak danych dla tego ćwiczenia',20,120);$('chartCaption').textContent='Zapisz treningi, aby zobaczyć progres.';return}
+ let max=Math.max(1,...vals.map(v=>v.weight))*1.15,min=0;ctx.beginPath();ctx.moveTo(45,15);ctx.lineTo(45,205);ctx.lineTo(780,205);ctx.stroke();
+ ctx.fillText(fmt(max)+' kg',5,24);ctx.fillText('0 kg',12,202);
+ let pts=vals.map((v,i)=>({x:55+(vals.length===1?0:i*710/(vals.length-1)),y:195-(v.weight-min)/(max-min)*165,v}));
+ ctx.strokeStyle='#65d6b2';ctx.lineWidth=4;ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();
+ pts.forEach(p=>{ctx.fillStyle='#65d6b2';ctx.beginPath();ctx.arc(p.x,p.y,5,0,Math.PI*2);ctx.fill()});
+ $('chartCaption').textContent=`Ostatnie ${vals.length} wpisów • ${vals[0].date} – ${vals[vals.length-1].date} • ostatnio ${fmt(vals[vals.length-1].weight)} kg`;
+}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));['home','workout','rehab','pain','body','history','settings'].forEach(s=>$(s).classList.toggle('hidden',s!==b.dataset.tab));if(b.dataset.tab==='home')drawChart()});
+$('addExercise').onclick=()=>{let name=$('exName').value.trim();if(!name)return alert('Wpisz nazwę ćwiczenia.');db.exercises.push({id:'e'+Date.now(),name,note:$('exNote').value.trim()});$('exName').value='';$('exNote').value='';save()};
+$('saveWorkout').onclick=()=>{let w=Number($('weight').value),sets=Number($('sets').value),reps=Number($('reps').value);if(!$('workExercise').value||$('weight').value===''||w<0||sets<1||reps<1)return alert('Uzupełnij ćwiczenie, ciężar, serie i powtórzenia.');db.workouts.push({date:$('workDate').value||today(),exercise:$('workExercise').value,weight:w,sets,reps,rpe:Number($('rpe').value)||null,note:$('workNote').value.trim()});$('workNote').value='';save();alert('Zapisano trening.')};
+$('rehabDate').value=today();
+$('saveRehab').onclick=()=>{const before=Number($('rehabPainBefore').value),after=Number($('rehabPainAfter').value);if(before<0||before>10||after<0||after>10)return alert('Ból musi być w skali 0–10.');if(!$('rehabExercises').value.trim())return alert('Wpisz przynajmniej jedno wykonane ćwiczenie.');db.rehab=db.rehab||[];db.rehab.push({id:Date.now(),date:$('rehabDate').value||today(),duration:Number($('rehabDuration').value)||0,painBefore:before,painAfter:after,exercises:$('rehabExercises').value.trim(),load:$('rehabLoad').value.trim(),note:$('rehabNote').value.trim()});$('rehabDuration').value='';$('rehabExercises').value='';$('rehabLoad').value='';$('rehabNote').value='';save();alert('Zapisano dzień rehabilitacji.')};
+$('savePain').onclick=()=>{let score=Number($('painScore').value);if(score<0||score>10)return alert('Ból musi być w skali 0–10.');db.pains.push({date:$('painDate').value||today(),stage:$('painStage').value,score,exercise:$('painExercise').value,note:$('painNote').value.trim()});$('painNote').value='';save();alert('Zapisano ocenę bólu.')};
+$('bodyDate').value=today();$('photoDate').value=today();
+$('saveBodyWeight').onclick=()=>{let w=Number($('bodyWeight').value);if(!w||w<20||w>300)return alert('Wpisz prawidłową masę ciała w kg.');db.bodyweights=db.bodyweights||[];db.rehab=db.rehab||[];db.bodyweights.push({date:$('bodyDate').value||today(),weight:w,note:$('bodyNote').value.trim()});$('bodyWeight').value='';$('bodyNote').value='';save();alert('Zapisano masę ciała.')};
+$('savePhoto').onclick=async()=>{const f=$('progressPhoto').files[0];if(!f)return alert('Wybierz zdjęcie.');if(!f.type.startsWith('image/'))return alert('Wybierz plik graficzny.');if(f.size>12*1024*1024)return alert('Zdjęcie jest większe niż 12 MB. Wybierz mniejsze zdjęcie.');const reader=new FileReader();reader.onload=async()=>{try{await photoStore('readwrite',{date:$('photoDate').value||today(),note:$('photoNote').value.trim(),data:reader.result});$('progressPhoto').value='';$('photoNote').value='';await renderPhotos();await updateBodyReminder();alert('Zapisano zdjęcie.');}catch(e){alert('Nie udało się zapisać zdjęcia. Sprawdź wolne miejsce w telefonie.')}};reader.readAsDataURL(f)};
+$('saveSettings').onclick=()=>{db.settings.reduction=Math.min(50,Math.max(5,Number($('reduction').value)||15));db.settings.threshold=Math.min(5,Math.max(1,Number($('threshold').value)||2));save();alert('Zapisano ustawienia.')};
+$('chartExercise').onchange=drawChart;
+$('exportData').onclick=()=>{let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='lokiec-dziennik-'+today()+'.json';a.click();URL.revokeObjectURL(a.href)};
+$('clearData').onclick=()=>{if(confirm('Usunąć wszystkie treningi, pomiary bólu i ćwiczenia? Tej operacji nie można cofnąć.')){localStorage.removeItem('elbowDiary');location.reload()}};
+$('workDate').value=today();$('painDate').value=today();render();
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body></html>

@@ -1,0 +1,11 @@
+{
+  "name": "Łokieć – Dziennik treningu i formy",
+  "short_name": "Łokieć",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0d1219",
+  "theme_color": "#10151d",
+  "lang": "pl",
+  "description": "Dziennik ćwiczeń, bólu i tolerancji obciążenia."
+}
